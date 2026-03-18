@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  
+  <title>js里面event loop分析 | 缘总的日志</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="事件循环By shangyue     浏览器进程 GUI渲染线程 JavaScript引擎线程。 事件触发线程。 定时器线程。 异步HTTP请求线程。  任务队列 同步任务 异步任务（事件循环）  #图片配置  事件循环（Event Loop）JS引擎等待宿主环境分配宏观任务，在操作系统中，通常等待行为都是一个时间循环。 1234while(true) &amp;#123;  r &#x3D; wait();">
+<meta property="og:type" content="article">
+<meta property="og:title" content="js里面event loop分析">
+<meta property="og:url" content="http://baidu.com/2022/06/05/js%E9%87%8C%E9%9D%A2event-loop%E5%88%86%E6%9E%90/index.html">
+<meta property="og:site_name" content="缘总的日志">
+<meta property="og:description" content="事件循环By shangyue     浏览器进程 GUI渲染线程 JavaScript引擎线程。 事件触发线程。 定时器线程。 异步HTTP请求线程。  任务队列 同步任务 异步任务（事件循环）  #图片配置  事件循环（Event Loop）JS引擎等待宿主环境分配宏观任务，在操作系统中，通常等待行为都是一个时间循环。 1234while(true) &amp;#123;  r &#x3D; wait();">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="http://baidu.com/2022/06/05/js%E9%87%8C%E9%9D%A2event-loop%E5%88%86%E6%9E%90/mapvue.jpg">
+<meta property="article:published_time" content="2022-06-05T14:38:41.000Z">
+<meta property="article:modified_time" content="2026-03-18T09:26:15.715Z">
+<meta property="article:author" content="Tian Yuan">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://baidu.com/2022/06/05/js%E9%87%8C%E9%9D%A2event-loop%E5%88%86%E6%9E%90/mapvue.jpg">
+  
+    <link rel="alternate" href="/atom.xml" title="缘总的日志" type="application/atom+xml">
+  
+  
+    <link rel="shortcut icon" href="/favicon.png">
+  
+  
+    
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/typeface-source-code-pro@0.0.71/index.min.css">
+
+  
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+    
+<link rel="stylesheet" href="/fancybox/jquery.fancybox.min.css">
+
+  
+<meta name="generator" content="Hexo 5.4.0"></head>
+
+<body>
+  <div id="container">
+    <div id="wrap">
+      <header id="header">
+  <div id="banner"></div>
+  <div id="header-outer" class="outer">
+    <div id="header-title" class="inner">
+      <h1 id="logo-wrap">
+        <a href="/" id="logo">缘总的日志</a>
+      </h1>
+      
+        <h2 id="subtitle-wrap">
+          <a href="/" id="subtitle">我回来了</a>
+        </h2>
+      
+    </div>
+    <div id="header-inner" class="inner">
+      <nav id="main-nav">
+        <a id="main-nav-toggle" class="nav-icon"></a>
+        
+          <a class="main-nav-link" href="/">Home</a>
+        
+          <a class="main-nav-link" href="/archives">Archives</a>
+        
+      </nav>
+      <nav id="sub-nav">
+        
+          <a id="nav-rss-link" class="nav-icon" href="/atom.xml" title="RSS 订阅"></a>
+        
+        <a id="nav-search-btn" class="nav-icon" title="搜索"></a>
+      </nav>
+      <div id="search-form-wrap">
+        <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="搜索"><button type="submit" class="search-form-submit">&#xF002;</button><input type="hidden" name="sitesearch" value="http://baidu.com"></form>
+      </div>
+    </div>
+  </div>
+</header>
+
+      <div class="outer">
+        <section id="main"><article id="post-js里面event-loop分析" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2022/06/05/js%E9%87%8C%E9%9D%A2event-loop%E5%88%86%E6%9E%90/" class="article-date">
+  <time class="dt-published" datetime="2022-06-05T14:38:41.000Z" itemprop="datePublished">2022-06-05</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 class="p-name article-title" itemprop="headline name">
+      js里面event loop分析
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1 id="事件循环"><a href="#事件循环" class="headerlink" title="事件循环"></a><strong>事件循环</strong></h1><p>By shangyue</p>
+<br>
+
+<br>
+
+<h2 id="浏览器进程"><a href="#浏览器进程" class="headerlink" title="浏览器进程"></a>浏览器进程</h2><ol>
+<li>GUI渲染线程</li>
+<li>JavaScript引擎线程。</li>
+<li>事件触发线程。</li>
+<li>定时器线程。</li>
+<li>异步HTTP请求线程。</li>
+</ol>
+<h2 id="任务队列"><a href="#任务队列" class="headerlink" title="任务队列"></a>任务队列</h2><ol>
+<li>同步任务</li>
+<li>异步任务（事件循环）</li>
+</ol>
+<p>#图片配置<br><img src="/2022/06/05/js%E9%87%8C%E9%9D%A2event-loop%E5%88%86%E6%9E%90/mapvue.jpg" alt="这是代替图片的文字，随便写"> </p>
+<h2 id="事件循环（Event-Loop）"><a href="#事件循环（Event-Loop）" class="headerlink" title="事件循环（Event Loop）"></a>事件循环（Event Loop）</h2><p>JS引擎等待宿主环境分配宏观任务，在操作系统中，通常等待行为都是一个时间循环。</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">while</span>(<span class="literal">true</span>) &#123;</span><br><span class="line">  r = wait();</span><br><span class="line">  execute(r)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>反复做** “等待-执行” **的行为。（简单解释）</p>
+<br>
+
+<h2 id="宏任务-amp-amp-微任务"><a href="#宏任务-amp-amp-微任务" class="headerlink" title="宏任务 &amp;&amp; 微任务"></a>宏任务 &amp;&amp; 微任务</h2><h3 id="宏任务-（宿主执行的任务）"><a href="#宏任务-（宿主执行的任务）" class="headerlink" title="宏任务 （宿主执行的任务）"></a>宏任务 （宿主执行的任务）</h3><ol>
+<li>setTimeout / setInterval</li>
+<li>setImmediate </li>
+<li>I/O</li>
+<li>UI Rendering</li>
+</ol>
+<br>
+
+<h3 id="微任务-（JS引擎执行的任务）"><a href="#微任务-（JS引擎执行的任务）" class="headerlink" title="微任务 （JS引擎执行的任务）"></a>微任务 （JS引擎执行的任务）</h3><ol>
+<li>Promise的回调</li>
+<li>mutationObserver的回调 （监听node节点变化）</li>
+<li>process.nextTick的回调 </li>
+</ol>
+<br>
+
+<h2 id="最简单诠释"><a href="#最简单诠释" class="headerlink" title="最简单诠释"></a>最简单诠释</h2><br>
+
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span> (macroTask <span class="keyword">of</span> macroTaskQueue) &#123;</span><br><span class="line">  <span class="comment">// macroTask: 宏任务  microTask: 微任务</span></span><br><span class="line">  <span class="comment">// macroTaskQueue: 宏任务队列， microTaskQueue: 微任务队列</span></span><br><span class="line">  handleMacroTask();</span><br><span class="line">  <span class="keyword">for</span> (microTask <span class="keyword">of</span> microTaskQueue) &#123;</span><br><span class="line">    handleMicroTask(microTask);</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>通俗解释： 银行ATM  </p>
+<br>
+
+<h2 id="做道例题"><a href="#做道例题" class="headerlink" title="做道例题"></a>做道例题</h2><figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">setTimeout</span>(<span class="function">() =&gt;</span> &#123;</span><br><span class="line">  <span class="built_in">console</span>.log(<span class="string">&#x27;A&#x27;</span>);</span><br><span class="line">&#125;, <span class="number">0</span>);</span><br><span class="line"><span class="keyword">var</span> obj = &#123;</span><br><span class="line">  func: <span class="function"><span class="keyword">function</span>(<span class="params"></span>) </span>&#123;</span><br><span class="line">    <span class="built_in">setTimeout</span>(<span class="function"><span class="keyword">function</span>(<span class="params"></span>) </span>&#123;</span><br><span class="line">      <span class="built_in">console</span>.log(<span class="string">&#x27;B&#x27;</span>);</span><br><span class="line">    &#125;, <span class="number">0</span>);</span><br><span class="line">    <span class="keyword">return</span> <span class="keyword">new</span> <span class="built_in">Promise</span>(<span class="function"><span class="keyword">function</span>(<span class="params">resolve</span>) </span>&#123;</span><br><span class="line">      <span class="built_in">console</span>.log(<span class="string">&#x27;C&#x27;</span>);</span><br><span class="line">      resolve();</span><br><span class="line">    &#125;);</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;;</span><br><span class="line">obj.func().then(<span class="function"><span class="keyword">function</span>(<span class="params"></span>) </span>&#123;</span><br><span class="line">  <span class="built_in">console</span>.log(<span class="string">&#x27;D&#x27;</span>);</span><br><span class="line">&#125;);</span><br><span class="line"><span class="built_in">console</span>.log(<span class="string">&#x27;E&#x27;</span>);</span><br></pre></td></tr></table></figure>
+
+<br>
+
+<h2 id="解析"><a href="#解析" class="headerlink" title="解析"></a>解析</h2><h4 id="答案：-C-E-D-A-B"><a href="#答案：-C-E-D-A-B" class="headerlink" title="答案： C E D A B"></a>答案： C E D A B</h4><table>
+<thead>
+<tr>
+<th>同步任务（主线程）</th>
+<th>微任务</th>
+<th>宏任务</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C</td>
+<td>D</td>
+<td>A</td>
+</tr>
+<tr>
+<td>E</td>
+<td></td>
+<td>B</td>
+</tr>
+</tbody></table>
+<h2 id="async-await"><a href="#async-await" class="headerlink" title="async/await"></a>async/await</h2><figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">async</span> <span class="function"><span class="keyword">function</span> <span class="title">foo</span>(<span class="params"></span>) </span>&#123;</span><br><span class="line">  <span class="comment">// await 前面的代码</span></span><br><span class="line">  <span class="keyword">await</span> bar();</span><br><span class="line">  <span class="comment">// await 后面的代码</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="function"><span class="keyword">function</span> <span class="title">bar</span>(<span class="params"></span>) </span>&#123;</span><br><span class="line">  <span class="comment">// do something...</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">foo();</span><br></pre></td></tr></table></figure>
+
+<p>可以理解为：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Promise</span>.resolve(bar()).then(<span class="function">()=&gt;</span>&#123; </span><br><span class="line">  <span class="comment">// await后面的代码</span></span><br><span class="line">&#125;); </span><br></pre></td></tr></table></figure>
+
+<br>
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="http://baidu.com/2022/06/05/js%E9%87%8C%E9%9D%A2event-loop%E5%88%86%E6%9E%90/" data-id="cmmvtx9ek0005mcuvc4fp59ap" data-title="js里面event loop分析" class="article-share-link">分享</a>
+      
+      
+      
+    </footer>
+  </div>
+  
+    
+<nav id="article-nav">
+  
+  
+    <a href="/2022/06/05/node%E6%9C%8D%E5%8A%A1%E6%90%AD%E5%BB%BA/" id="article-nav-older" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">后一篇</strong>
+      <div class="article-nav-title">node服务搭建</div>
+    </a>
+  
+</nav>
+
+  
+</article>
+
+
+</section>
+        
+          <aside id="sidebar">
+  
+    
+
+  
+    
+
+  
+    
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">归档</h3>
+    <div class="widget">
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2022/06/">六月 2022</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2021/06/">六月 2021</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2021/04/">四月 2021</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2021/03/">三月 2021</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2019/11/">十一月 2019</a></li></ul>
+    </div>
+  </div>
+
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">最新文章</h3>
+    <div class="widget">
+      <ul>
+        
+          <li>
+            <a href="/2022/06/05/js%E9%87%8C%E9%9D%A2event-loop%E5%88%86%E6%9E%90/">js里面event loop分析</a>
+          </li>
+        
+          <li>
+            <a href="/2022/06/05/node%E6%9C%8D%E5%8A%A1%E6%90%AD%E5%BB%BA/">node服务搭建</a>
+          </li>
+        
+          <li>
+            <a href="/2022/06/05/linux-%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97/">linux 使用指南</a>
+          </li>
+        
+          <li>
+            <a href="/2021/06/18/js%E7%9A%84%E5%AE%9E%E7%8E%B0%E7%BB%A7%E6%89%BF/">js的实现继承</a>
+          </li>
+        
+          <li>
+            <a href="/2021/06/02/%E8%A1%8C%E4%B8%9A%E6%84%9F%E6%83%B3/">行业感想</a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+</aside>
+        
+      </div>
+      <footer id="footer">
+  
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      
+      &copy; 2026 Tian Yuan<br>
+      Powered by <a href="https://hexo.io/" target="_blank">Hexo</a>
+    </div>
+  </div>
+</footer>
+
+    </div>
+    <nav id="mobile-nav">
+  
+    <a href="/" class="mobile-nav-link">Home</a>
+  
+    <a href="/archives" class="mobile-nav-link">Archives</a>
+  
+</nav>
+    
+
+
+<script src="/js/jquery-3.4.1.min.js"></script>
+
+
+
+  
+<script src="/fancybox/jquery.fancybox.min.js"></script>
+
+
+
+
+<script src="/js/script.js"></script>
+
+
+
+
+
+  </div>
+</body>
+</html>
